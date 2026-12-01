@@ -2,6 +2,9 @@
 gateway:
   member-permission:
     mode: ${GATEWAY_MEMBER_PERMISSION_MODE:enforce}
+  limits:
+    # 限制网关的请求体的大小
+    request-body-max-size: 10MB
 
 server:
   port: ${SERVER_PORT:8083}
@@ -109,8 +112,3 @@ management:
     tracing:
       export:
         enabled: false              # 关闭链路导出
-
-# 限制网关的请求体的大小
-gateway:
-  limits:
-    request-body-max-size: 10MB
