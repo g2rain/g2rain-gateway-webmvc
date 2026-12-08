@@ -5,6 +5,13 @@ gateway:
   limits:
     # 限制网关的请求体的大小
     request-body-max-size: 10MB
+  # 只配 model-nexus 的前缀。runtime 的对话入口虽然也叫 /v1/chat/completions，但它不是 OpenAI 协议，不能配进来。
+  error-protocol:
+    open-ai-paths:
+      - /model/v1/**
+    # 必须精确到 MCP 端点。同一前缀下的管理接口仍是 Result，不能写成 /tools/**。
+    json-rpc-paths:
+      - /tools/mcp
 
 server:
   port: ${SERVER_PORT:8083}

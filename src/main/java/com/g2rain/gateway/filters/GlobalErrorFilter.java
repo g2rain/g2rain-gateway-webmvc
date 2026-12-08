@@ -5,11 +5,15 @@ import com.g2rain.common.exception.BaseError;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.exception.ExceptionProcessor;
 import com.g2rain.common.exception.SystemErrorCode;
+import com.g2rain.common.exception.protocol.JsonRpcErrorBody;
+import com.g2rain.common.exception.protocol.OpenAiErrorBody;
 import com.g2rain.common.json.FailIgnoreFieldMixIn;
 import com.g2rain.common.json.JsonCodec;
 import com.g2rain.common.json.JsonCodecBuilder;
 import com.g2rain.common.model.Result;
+import com.g2rain.gateway.config.ErrorProtocolProperties;
 import com.g2rain.gateway.model.context.EdgePrincipalContext;
+import com.g2rain.gateway.utils.Constants;
 import com.g2rain.gateway.model.context.EdgePrincipalContextHolder;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,10 +23,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.Ordered;
 import org.springframework.http.MediaType;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * 全局异常处理过滤器（Servlet/MVC）。
@@ -36,7 +43,7 @@ import java.nio.charset.StandardCharsets;
  *     <li>支持直接透传 {@link BusinessException} 的错误语义</li>
  *     <li>非业务异常统一包装为 {@link SystemErrorCode#SYSTEM_INTERNAL_ERROR}</li>
  *     <li>响应体由 {@link ExceptionProcessor} 负责国际化与标准化转换</li>
- *     <li>最终响应状态固定为 {@code 200}，错误信息放在统一响应体内</li>
+ *     <li>命中 OpenAI 路径时按类别状态码返回 OpenAI 错误体；其余路径 HTTP 状态码为 {@code 200}，体为 {@link Result}</li>
  * </ul>
  *
  * @author alpha
@@ -60,8 +67,25 @@ public class GlobalErrorFilter extends OncePerRequestFilter implements Ordered {
      */
     private final ExceptionProcessor exceptionProcessor;
 
-    public GlobalErrorFilter(ExceptionProcessor exceptionProcessor) {
+    /**
+     * OpenAI 路径匹配器，构造时建好。
+     */
+    private final AntPathMatcher pathMatcher = new AntPathMatcher();
+
+    /**
+     * 使用 JSON-RPC 错误体的路径。
+     */
+    private final List<String> jsonRpcPaths;
+
+    /**
+     * 使用 OpenAI 兼容错误体的路径。
+     */
+    private final List<String> openAiPaths;
+
+    public GlobalErrorFilter(ExceptionProcessor exceptionProcessor, ErrorProtocolProperties properties) {
         this.exceptionProcessor = exceptionProcessor;
+        this.jsonRpcPaths = List.copyOf(properties.getJsonRpcPaths());
+        this.openAiPaths = List.copyOf(properties.getOpenAiPaths());
     }
 
     /**
@@ -88,22 +112,26 @@ public class GlobalErrorFilter extends OncePerRequestFilter implements Ordered {
             // 获取上下文
             EdgePrincipalContext context = EdgePrincipalContextHolder.require();
 
-            byte[] jsonBytes;
+            BusinessException be;
             if (ex instanceof BusinessException businessException) {
-                jsonBytes = jsonSerializer.obj2byte(exceptionProcessor.process(
-                    businessException, context.getAcceptLanguage()
-                ));
+                be = businessException;
             } else {
-                BusinessException wrapped = new BusinessException(
-                    SystemErrorCode.SYSTEM_INTERNAL_ERROR,
-                    ex.getMessage()
-                );
-                jsonBytes = jsonSerializer.obj2byte(exceptionProcessor.process(
-                    wrapped, context.getAcceptLanguage()
-                ));
+                be = new BusinessException(SystemErrorCode.SYSTEM_INTERNAL_ERROR, ex.getMessage());
             }
-
-            response.setStatus(HttpServletResponse.SC_OK);
+            Result<Void> localized = exceptionProcessor.process(be, context.getAcceptLanguage());
+            String path = applicationPath(request);
+            byte[] jsonBytes;
+            if (matches(jsonRpcPaths, path)) {
+                response.setStatus(be.getErrorKind().httpStatus());
+                jsonBytes = jsonSerializer.obj2byte(JsonRpcErrorBody.of(
+                    JsonRpcErrorBody.requestIdOf(cachedBody(request)), localized));
+            } else if (matches(openAiPaths, path)) {
+                response.setStatus(be.getErrorKind().httpStatus());
+                jsonBytes = jsonSerializer.obj2byte(OpenAiErrorBody.of(localized));
+            } else {
+                response.setStatus(HttpServletResponse.SC_OK);
+                jsonBytes = jsonSerializer.obj2byte(localized);
+            }
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentLength(jsonBytes.length);
@@ -121,5 +149,34 @@ public class GlobalErrorFilter extends OncePerRequestFilter implements Ordered {
     @Override
     public int getOrder() {
         return Ordered.HIGHEST_PRECEDENCE + 100;
+    }
+
+    private String applicationPath(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (Objects.nonNull(contextPath) && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+            path = path.substring(contextPath.length());
+        }
+        if (path.isEmpty()) {
+            return "/";
+        }
+        return path;
+    }
+
+    private static String cachedBody(HttpServletRequest request) {
+        Object cached = request.getAttribute(Constants.REQ_BODY_ATTRIBUTE);
+        if (cached instanceof String body) {
+            return body;
+        }
+        return null;
+    }
+
+    private boolean matches(List<String> patterns, String path) {
+        for (String pattern : patterns) {
+            if (pathMatcher.match(pattern, path)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

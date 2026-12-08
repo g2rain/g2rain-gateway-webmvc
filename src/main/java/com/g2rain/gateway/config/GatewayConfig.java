@@ -8,6 +8,7 @@ import com.g2rain.gateway.client.ErrorMessageClient;
 import com.g2rain.gateway.exception.ErrorMessageStorage;
 import com.g2rain.gateway.filters.GlobalErrorFilter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -30,6 +31,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Slf4j
 @Configuration
+@EnableConfigurationProperties(ErrorProtocolProperties.class)
 public class GatewayConfig {
 
     /**
@@ -68,11 +70,12 @@ public class GatewayConfig {
      * 该 Bean 拦截所有 WebFlux 异常，通过注入的 {@link ExceptionProcessor} 将异常转换为标准 JSON 响应。
      * </p>
      *
-     * @param processor 注入的 {@link ExceptionProcessor} Bean
+     * @param processor  注入的 {@link ExceptionProcessor} Bean
+     * @param properties 错误输出协议配置
      * @return 全局异常处理器 {@link GlobalErrorFilter} 实例
      */
     @Bean
-    public GlobalErrorFilter globalErrorHandler(ExceptionProcessor processor) {
-        return new GlobalErrorFilter(processor);
+    public GlobalErrorFilter globalErrorHandler(ExceptionProcessor processor, ErrorProtocolProperties properties) {
+        return new GlobalErrorFilter(processor, properties);
     }
 }
