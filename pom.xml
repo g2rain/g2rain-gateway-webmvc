@@ -60,7 +60,7 @@
     </developers>
 
     <properties>
-        <revision>1.0.0</revision>
+        <revision>1.0.1</revision>
         <!--
             Jackson 3 统一升级至 3.2.4，覆盖 Spring Boot 依赖管理中的旧版本，
             修复传递依赖引入的旧版本问题，并满足安全扫描要求。
@@ -87,8 +87,8 @@
         <g2rain.cache.sync.version>1.0.7</g2rain.cache.sync.version>
         <g2rain.stream.redis.version>1.0.7</g2rain.stream.redis.version>
         <g2rain.tracing.otel.version>1.0.7</g2rain.tracing.otel.version>
-        <g2rain.infra.api.version>1.0.0</g2rain.infra.api.version>
-        <g2rain.basis.api.version>1.0.0</g2rain.basis.api.version>
+        <g2rain.infra.api.version>1.0.1</g2rain.infra.api.version>
+        <g2rain.basis.api.version>1.0.1</g2rain.basis.api.version>
         <maven.enforcer.plugin.version>3.7.0</maven.enforcer.plugin.version>
         <maven.checkstyle.plugin.version>3.6.0</maven.checkstyle.plugin.version>
         <maven.pmd.plugin.version>3.28.0</maven.pmd.plugin.version>
