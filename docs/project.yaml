@@ -21,7 +21,7 @@ toolchain:
   springCloudAlibaba: 2025.1.0.0
   gateway: Spring Cloud Gateway Server WebMVC
   transport: Servlet MVC.fn
-  internalClients: OpenFeign
+  internalClients: HttpService
 runtime:
   mainClass: com.g2rain.gateway.Application
   serviceName: g2rain-gateway

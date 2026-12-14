@@ -118,7 +118,7 @@ flowchart TD
 | --- | --- |
 | 运行时 | Java 25、Spring Boot 4.1.2、Spring Cloud 2025.1.4 |
 | 安全与令牌 | Nimbus JOSE JWT |
-| 基础设施 | Redis、Nacos、OpenFeign、Spring Cloud LoadBalancer |
+| 基础设施 | Redis、Nacos、HTTP Service、Spring Cloud LoadBalancer |
 | 内部 API | g2rain-basis-api |
 | 协同服务 | g2rain-infra |
 | 其他 | SpringDoc OpenAPI、Micrometer Tracing、OpenTelemetry、Lombok |

@@ -1,10 +1,17 @@
 package com.g2rain.gateway;
 
 
+import com.g2rain.gateway.client.ApplicationClient;
+import com.g2rain.gateway.client.AuthorityClient;
+import com.g2rain.gateway.client.ErrorMessageClient;
+import com.g2rain.gateway.client.LoginTokenClient;
+import com.g2rain.gateway.client.OrganClient;
+import com.g2rain.gateway.client.RouteDefinitionClient;
+import com.g2rain.gateway.client.ServiceRegistryClient;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
-import org.springframework.cloud.openfeign.EnableFeignClients;
+import org.springframework.web.service.registry.ImportHttpServices;
 
 /**
  * <p>{@code Application} 是 Spring Boot 启动类，用于启动整个应用程序。</p>
@@ -36,7 +43,15 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  * @author alpha
  * @since 2025/10/6
  */
-@EnableFeignClients
+@ImportHttpServices(group = "g2rain-basis", types = {
+    OrganClient.class,
+    ApplicationClient.class,
+    AuthorityClient.class,
+    LoginTokenClient.class,
+    RouteDefinitionClient.class,
+    ServiceRegistryClient.class
+})
+@ImportHttpServices(group = "g2rain-infra", types = ErrorMessageClient.class)
 @EnableDiscoveryClient
 @SpringBootApplication
 public class Application {

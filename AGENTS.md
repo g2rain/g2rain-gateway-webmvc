@@ -9,13 +9,13 @@
 - 采用状态：planned
 - 当前验证：`mvn -B -ntp verify` 在 Maven Enforcer 检出 `swagger-annotations-jakarta` 2.2.46/2.2.55 上界冲突而失败；历史 `mvn test` 另因 `g2rain-infra-api:1.0.0` 无法解析失败
 
-本项目以 Spring Cloud Gateway Server WebMVC、MVC.fn、Servlet Filter、OpenFeign 和虚拟线程实现统一入口。它负责动态路由、API Key/JWT/DPoP、API 权限、签名、主体透传、响应处理及缓存同步，不拥有身份、权限、路由或领域主数据。
+本项目以 Spring Cloud Gateway Server WebMVC、MVC.fn、Servlet Filter、HTTP Service 和虚拟线程实现统一入口。它负责动态路由、API Key/JWT/DPoP、API 权限、签名、主体透传、响应处理及缓存同步，不拥有身份、权限、路由或领域主数据。
 
 ## 执行规则
 
 - 开始前读取中央 Profile、`docs/project.yaml`、架构偏差、过滤器链、安全和当前需求。
 - Servlet 层与 MVC.fn 路由层顺序属于安全协议；修改时同步文档并覆盖成功、失败和绕过测试。
-- 阻塞 I/O、Feign、虚拟线程、连接和超时必须有明确资源上限。
+- 阻塞 I/O、HTTP Service、虚拟线程、连接和超时必须有明确资源上限。
 - 外部主体头不可信；仅转发验证后重建的主体上下文。
 - Gateway API 权限不替代下游领域和数据级授权。
 - 路由、权限和令牌上下文由 Basis 等数据所有者提供；内存快照不是主数据源。

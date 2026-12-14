@@ -1,6 +1,6 @@
 # 架构总览
 
-本项目使用 Spring Cloud Gateway Server WebMVC 与 MVC.fn。`GatewayRouteLoader` 通过 Basis API Feign 客户端加载路由和服务注册，编译为 `RouterFunction`，由 `RouterFuncHolder` 维护匹配表与运行时快照。
+本项目使用 Spring Cloud Gateway Server WebMVC 与 MVC.fn。`GatewayRouteLoader` 通过 Basis API HTTP Service 客户端加载路由和服务注册，编译为 `RouterFunction`，由 `RouterFuncHolder` 维护匹配表与运行时快照。
 
 ```mermaid
 flowchart LR
